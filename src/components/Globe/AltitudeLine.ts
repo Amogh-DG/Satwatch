@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { EARTH_RADIUS_UNITS } from '../../services/propagator';
+import { setPixelSize } from './screenScale';
 
 export class AltitudeLineManager {
   public group: THREE.Group;
@@ -32,7 +33,7 @@ export class AltitudeLineManager {
     this.group.add(this.line);
 
     // 2. Nadir ground marker at Earth's surface directly beneath satellite
-    this.groundGeometry = new THREE.PlaneGeometry(0.25, 0.25);
+    this.groundGeometry = new THREE.PlaneGeometry(1, 1);
     this.groundMaterial = new THREE.MeshBasicMaterial({
       color: 0x8E918B, // Muted text/hairline color
       side: THREE.DoubleSide,
@@ -47,7 +48,7 @@ export class AltitudeLineManager {
 
   public update(
     satPosition?: { x: number; y: number; z: number },
-    camera?: THREE.Camera
+    camera?: THREE.PerspectiveCamera
   ): { x: number; y: number; z: number } | null {
     if (!satPosition) {
       this.group.visible = false;
@@ -89,6 +90,7 @@ export class AltitudeLineManager {
     if (camera && this.group.parent) {
       const invParentQuat = this.group.parent.quaternion.clone().invert();
       this.groundPoint.quaternion.copy(invParentQuat.multiply(camera.quaternion));
+      setPixelSize(this.groundPoint, camera, 5);
     }
 
     this.group.visible = true;

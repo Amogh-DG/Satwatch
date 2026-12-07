@@ -11,7 +11,7 @@ export function createWireframeEarth(): THREE.Group {
   // Dark inner occlusion sphere to provide depth (back lines appear subtly dimmed)
   const innerGeometry = new THREE.SphereGeometry(radius * 0.990, 64, 64);
   const innerMaterial = new THREE.MeshBasicMaterial({
-    color: 0x15171A,
+    color: 0x0F1112, // Earth's disc is slightly darker than space in the design
     transparent: true,
     opacity: 0.90,
     depthWrite: true,

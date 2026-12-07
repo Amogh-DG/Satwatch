@@ -47,7 +47,7 @@ class TrackerStore {
     this.listeners.forEach(fn => fn());
   }
 
-  public setSatellites(satellites: Satellite[], lastUpdated: number, isLive: boolean): void {
+  public setSatellites(satellites: Satellite[], lastUpdated: number | null, isLive: boolean): void {
     this.state = {
       ...this.state,
       satellites,

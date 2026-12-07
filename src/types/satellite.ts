@@ -29,11 +29,11 @@ export interface PropagatedPosition {
   altitudeKm: number | null;       // altitude in kilometers above sea level
   velocityKmS: number | null;      // velocity in km/s
   orbitType: string;               // 'LEO' | 'GEO' | 'MEO' | 'HEO' | '—'
-  worldPosition: {
+  worldPosition: {                 // null when the position cannot be computed
     x: number;
     y: number;
     z: number;
-  };
+  } | null;
 }
 
 export interface OrbitalState extends PropagatedPosition {

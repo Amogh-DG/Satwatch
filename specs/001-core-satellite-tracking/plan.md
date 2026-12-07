@@ -87,10 +87,10 @@ Build a high-performance, desktop-first real-time 3D satellite tracker that matc
    - Raw Three.js introduces zero transitive D3/GIS baggage, maintaining a fast initial load and clean build.
 5. **Dynamic Camera Framing & Relative Altitude Distance**:
    - **Adaptive Camera Distance**: Camera distance $z_{\text{cam}}$ scales dynamically with satellite orbital altitude so the Earth (radius $10.0$) remains completely visible in the viewport:
-     - LEO (ISS, $r \approx 10.66$): $z_{\text{cam}} \approx 25$ (tight view, Earth fills majority of frame).
+     - LEO (ISS, $r \approx 10.66$): $z_{\text{cam}} \approx 28$ (tight view, Earth fills majority of frame).
      - MEO (GLONASS-M, $r \approx 40$): $z_{\text{cam}} \approx 62$ (wide view, Earth comfortably centered).
-     - GEO (INSAT-3D, GSAT-30, $r \approx 66$): $z_{\text{cam}} \approx 96$ (ultra-wide view, Earth and geostationary orbit in full view).
-   - **Continuous Centering & Deselection Return**: Camera keeps satellite centered as it moves, while drag-to-orbit and scroll-to-zoom still work. Deselection smoothly transitions back to default `(0, 0, 28)`.
+     - GEO (INSAT-3D, GSAT-30, $r \approx 66$): $z_{\text{cam}} \approx 85$ (ultra-wide view, Earth and geostationary orbit in full view).
+   - **Continuous Centering & Deselection Return**: Camera keeps satellite centered as it moves, while drag-to-orbit and scroll-to-zoom still work. Deselection smoothly transitions back to default `(0, 0, 35)`, which matches the globe size in `design/Default-globe.png`. High orbits are viewed up to 20° off the vertical so the altitude line is visible.
    - **Altitude Distance Line & Earth Radii Metric**:
      - Thin hairline line from satellite position to the sub-satellite surface point directly below it on Earth.
      - Screen-space/billboarded mission-control badge along the line showing altitude and Earth radii distance ($R_\oplus = \text{altKm} / 6371.0$, e.g. "0.07 R⊕").
@@ -115,7 +115,7 @@ CelesTrak endpoints were empirically verified during planning:
    - **GLONASS-M**: NORAD `40001` (COSMOS 2500) | COSPAR `2014-032A` | Launch `2014-06-14` | Status: `+` (Active)
    - **Meridian**: NORAD `40296` (MERIDIAN 7) | COSPAR `2014-069A` | Launch `2014-10-30` | Status: `+` (Active)
    - **Elektro-L**: NORAD `41105` (ELEKTRO-L 2) | COSPAR `2015-074A` | Launch `2015-12-11` | Status: `+` (Active)
-   - **Resurs-P 4**: NORAD `59371` | COSPAR `2024-060A` | Launch `2024-03-31` | Status: `+` (Active)
+   - **Resurs-P 4**: NORAD `59371` | COSPAR `2024-061A` | Launch `2024-03-31` | Status: `+` (Active)
 
 ---
 

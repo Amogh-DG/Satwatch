@@ -115,6 +115,6 @@ description: "Task list for Core Satellite Tracking & Globe Experience implement
 
 **Purpose**: Cross-cutting validation against design screenshots and quality checklist.
 
-- [ ] T031 [P] Verify visual styling against `design/Default-globe.png`, `design/Panel-open.png`, and `design/Satellite-selected.png` (hairline borders `#3A3E40`, 0px border-radius, exact hex colors, typography) in `src/index.css`
-- [ ] T032 Verify live data integrity: ensure zero hardcoded positions/statuses and confirm unavailable fields render strictly as `—`
-- [ ] T033 Execute quickstart end-to-end verification scenarios A through E from `specs/001-core-satellite-tracking/quickstart.md`
+- [x] T031 [P] Verify visual styling against `design/Default-globe.png`, `design/Panel-open.png`, and `design/Satellite-selected.png` (hairline borders `#3A3E40`, 0px border-radius, exact hex colors, typography) in `src/index.css`
+- [x] T032 Verify live data integrity: ensure zero hardcoded positions/statuses and confirm unavailable fields render strictly as `—`
+- [x] T033 Execute quickstart end-to-end verification scenarios A through E from `specs/001-core-satellite-tracking/quickstart.md`

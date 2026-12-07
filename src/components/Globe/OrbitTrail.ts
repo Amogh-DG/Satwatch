@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { Satellite } from '../../types/satellite';
-import { generateTrailingOrbit } from '../../services/propagator';
+import { generateTrailingOrbit, getOrbitalPeriodMinutes } from '../../services/propagator';
 
 export class OrbitTrailManager {
   public line: THREE.Line;
   private geometry: THREE.BufferGeometry;
   private material: THREE.LineBasicMaterial;
-  private maxPoints: number = 120;
+  private maxPoints: number = 240;
   private lastSatelliteId: string | null = null;
   private lastUpdateMs: number = 0;
   private cachedPoints: Array<{ x: number; y: number; z: number }> = [];
@@ -51,10 +51,8 @@ export class OrbitTrailManager {
       this.lastSatelliteId = satellite.id;
       this.lastUpdateMs = nowMs;
 
-      // Determine trail duration based on orbital period (LEO ~90m, MEO ~12h, GEO ~24h)
-      let durationMinutes = 45; // ~half an orbit for LEO
-      if (satellite.category === 'Navigation') durationMinutes = 240; // MEO
-      if (satellite.category === 'Communication') durationMinutes = 720; // GEO
+      // Trace the last half orbit, whatever the orbit's size (LEO ~45 min, GEO ~12 h)
+      const durationMinutes = (getOrbitalPeriodMinutes(satellite) ?? 90) / 2;
 
       this.cachedPoints = generateTrailingOrbit(
         satellite,

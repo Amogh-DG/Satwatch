@@ -1,27 +1,30 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { Satellite, PropagatedPosition } from '../../types/satellite';
-import { propagateSatellite, REAL_EARTH_RADIUS_KM } from '../../services/propagator';
+import { propagateSatellite, EARTH_RADIUS_UNITS, REAL_EARTH_RADIUS_KM } from '../../services/propagator';
 import { createWireframeEarth } from './WireframeEarth';
 import { createCountryBorders } from './CountryBorders';
 import { createStarfield } from './Starfield';
 import { SatelliteMarkersManager } from './SatelliteMarkers';
-import { createSelectionReticle } from './SelectionReticle';
+import { createSelectionReticle, RETICLE_PX } from './SelectionReticle';
 import { OrbitTrailManager } from './OrbitTrail';
 import { AltitudeLineManager } from './AltitudeLine';
 import { CameraController } from './CameraController';
+import { setPixelSize } from './screenScale';
 
 interface GlobeCanvasProps {
   satellites: Satellite[];
   selectedSatelliteId: string | null;
-  onSelectSatellite: (id: string | null) => void;
+  onSatelliteClick: (id: string) => void;
+  onEmptyClick: () => void;
   onPositionsUpdate?: (positions: Map<string, PropagatedPosition>) => void;
 }
 
 export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
   satellites,
   selectedSatelliteId,
-  onSelectSatellite,
+  onSatelliteClick,
+  onEmptyClick,
   onPositionsUpdate
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -35,20 +38,14 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
   const selectedSatelliteIdRef = useRef<string | null>(selectedSatelliteId);
   selectedSatelliteIdRef.current = selectedSatelliteId;
 
-  const onSelectSatelliteRef = useRef(onSelectSatellite);
-  onSelectSatelliteRef.current = onSelectSatellite;
+  const onSatelliteClickRef = useRef(onSatelliteClick);
+  onSatelliteClickRef.current = onSatelliteClick;
+
+  const onEmptyClickRef = useRef(onEmptyClick);
+  onEmptyClickRef.current = onEmptyClick;
 
   const onPositionsUpdateRef = useRef(onPositionsUpdate);
   onPositionsUpdateRef.current = onPositionsUpdate;
-
-  // Ref to trigger camera centering on external selection changes (e.g. panel row click)
-  const triggerFocusRef = useRef<((id: string | null) => void) | null>(null);
-
-  useEffect(() => {
-    if (triggerFocusRef.current) {
-      triggerFocusRef.current(selectedSatelliteId);
-    }
-  }, [selectedSatelliteId]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -62,7 +59,7 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
       45,
       window.innerWidth / window.innerHeight,
       1.0,
-      300
+      1000
     );
     camera.position.set(0, 0, CameraController.DEFAULT_ZOOM);
 
@@ -102,98 +99,75 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     // Camera controller for smooth adaptive distance, centering, and tracking
     const cameraController = new CameraController(globePivot, camera);
 
-    // Wire external focus trigger
-    let lastKnownPositions = new Map<string, PropagatedPosition>();
-    triggerFocusRef.current = (id: string | null) => {
-      if (id && lastKnownPositions.has(id)) {
-        const pos = lastKnownPositions.get(id);
-        if (pos?.worldPosition) {
-          cameraController.setSelectedSatellite(id, pos.worldPosition);
-        }
-      } else {
-        cameraController.setSelectedSatellite(id);
-      }
-    };
-
-    // 3. User Mouse Drag & Click Interaction
+    // 3. User Drag & Click Interaction
+    // Listens on the canvas only, so the panel and telemetry card never move or deselect anything
+    const canvas = renderer.domElement;
+    canvas.style.touchAction = 'none';
     let isDragging = false;
-    let previousMousePosition = { x: 0, y: 0 };
+    let previousPointer = { x: 0, y: 0 };
     let dragDistance = 0;
 
-    const onMouseDown = (e: MouseEvent) => {
-      if (e.button !== 0) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.button !== 0 || !e.isPrimary) return;
+      canvas.setPointerCapture(e.pointerId); // keep receiving the drag over UI or outside the window
       isDragging = true;
       dragDistance = 0;
-      previousMousePosition = { x: e.clientX, y: e.clientY };
+      previousPointer = { x: e.clientX, y: e.clientY };
     };
 
-    const onMouseMove = (e: MouseEvent) => {
-      if (!isDragging) return;
-
-      const deltaX = e.clientX - previousMousePosition.x;
-      const deltaY = e.clientY - previousMousePosition.y;
+    const onPointerMove = (e: PointerEvent) => {
+      if (!isDragging || !e.isPrimary) return;
+      const deltaX = e.clientX - previousPointer.x;
+      const deltaY = e.clientY - previousPointer.y;
       dragDistance += Math.abs(deltaX) + Math.abs(deltaY);
-
-      if (selectedSatelliteIdRef.current) {
-        // Drag to orbit around the focused spacecraft/Earth
-        cameraController.applyUserDrag(deltaX, deltaY);
-      } else {
-        const rotationSpeed = 0.005;
-        globePivot.rotation.y += deltaX * rotationSpeed;
-        globePivot.rotation.x += deltaY * rotationSpeed;
-        globePivot.rotation.x = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, globePivot.rotation.x));
-      }
-
-      previousMousePosition = { x: e.clientX, y: e.clientY };
+      cameraController.drag(deltaX, deltaY);
+      previousPointer = { x: e.clientX, y: e.clientY };
     };
 
-    const onMouseUp = (e: MouseEvent) => {
-      if (!isDragging) return;
+    const onPointerUp = (e: PointerEvent) => {
+      if (!isDragging || !e.isPrimary) return;
       isDragging = false;
+      if (dragDistance >= 6) return;
 
-      // If user clicked without dragging, perform Raycast selection or empty-space deselection
-      if (dragDistance < 6) {
-        const raycaster = new THREE.Raycaster();
-        const mouse = new THREE.Vector2(
-          (e.clientX / window.innerWidth) * 2 - 1,
-          -(e.clientY / window.innerHeight) * 2 + 1
-        );
-        raycaster.setFromCamera(mouse, camera);
+      // Clicked without dragging: select the satellite under the cursor, or deselect on empty space
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2(
+        (e.clientX / window.innerWidth) * 2 - 1,
+        -(e.clientY / window.innerHeight) * 2 + 1
+      );
+      raycaster.setFromCamera(pointer, camera);
 
-        const targets = markersManager.getRaycastTargets();
-        const intersects = raycaster.intersectObjects(targets, false);
+      // Ignore satellites hidden behind the Earth
+      const earthHit = raycaster.ray.intersectSphere(
+        new THREE.Sphere(new THREE.Vector3(), EARTH_RADIUS_UNITS),
+        new THREE.Vector3()
+      );
+      const earthDistance = earthHit ? earthHit.distanceTo(raycaster.ray.origin) : Infinity;
+      const hit = raycaster
+        .intersectObjects(markersManager.getRaycastTargets(), false)
+        .find((h) => h.distance < earthDistance);
 
-        if (intersects.length > 0) {
-          const hit = intersects[0].object;
-          const satId = hit.userData?.satelliteId as string | undefined;
-          if (satId) {
-            onSelectSatelliteRef.current(satId);
-            const pos = lastKnownPositions.get(satId);
-            if (pos?.worldPosition) {
-              cameraController.focusPosition(pos.worldPosition);
-            }
-            return;
-          }
-        }
-
-        // Clicked outside any satellite marker -> deselect and return to normal globe view
-        onSelectSatelliteRef.current(null);
-        cameraController.setSelectedSatellite(null);
+      if (hit) {
+        onSatelliteClickRef.current(hit.object.userData.satelliteId as string);
+      } else {
+        onEmptyClickRef.current();
       }
     };
 
-    // Zoom on mouse wheel with extended clamp range for GEO orbits
+    const onPointerCancel = () => {
+      isDragging = false;
+    };
+
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      const zoomSpeed = 0.03;
-      const newZ = camera.position.z + e.deltaY * zoomSpeed;
-      camera.position.z = Math.max(14, Math.min(160, newZ));
+      cameraController.zoom(e.deltaY);
     };
 
-    window.addEventListener('mousedown', onMouseDown);
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
-    container.addEventListener('wheel', onWheel, { passive: false });
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerCancel);
+    canvas.addEventListener('wheel', onWheel, { passive: false });
 
     // 4. Resize Handler
     const onResize = () => {
@@ -205,9 +179,14 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
 
     // 5. Continuous 60 FPS Render & SGP4 Calculation Loop
     let animationFrameId: number;
+    let previousFrameMs = performance.now();
 
     const animate = () => {
       animationFrameId = requestAnimationFrame(animate);
+
+      const frameMs = performance.now();
+      const deltaSeconds = Math.min((frameMs - previousFrameMs) / 1000, 0.5);
+      previousFrameMs = frameMs;
 
       // SGP4 recalculation from real-time clock
       const now = new Date();
@@ -220,21 +199,29 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
         const pos = propagateSatellite(sat, now);
         positionsMap.set(sat.id, pos);
       }
-      lastKnownPositions = positionsMap;
 
-      markersManager.updatePositions(positionsMap, camera);
+      const activeSatId = selectedSatelliteIdRef.current;
+
+      // Move the camera first: marker sizes and the altitude badge depend on it
+      cameraController.update(
+        deltaSeconds,
+        isDragging,
+        activeSatId,
+        (activeSatId && positionsMap.get(activeSatId)?.worldPosition) || null
+      );
+      camera.updateMatrixWorld();
+      globePivot.updateMatrixWorld();
+      starfield.position.copy(camera.position); // stars are infinitely far away
+
+      markersManager.updatePositions(positionsMap, camera, activeSatId);
 
       // Handle active satellite selection
-      const activeSatId = selectedSatelliteIdRef.current;
-      let activePosWorld: { x: number; y: number; z: number } | undefined;
 
       if (activeSatId) {
         const selectedSat = currentSatellites.find((s) => s.id === activeSatId) || null;
         const selectedPos = positionsMap.get(activeSatId);
 
         if (selectedSat && selectedPos && selectedPos.worldPosition) {
-          activePosWorld = selectedPos.worldPosition;
-
           // Position reticle directly over satellite marker
           reticle.position.set(
             selectedPos.worldPosition.x,
@@ -245,6 +232,7 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
           // Billboard reticle: face camera flat-on
           const invGlobeQuat = globePivot.quaternion.clone().invert();
           reticle.quaternion.copy(invGlobeQuat.multiply(camera.quaternion));
+          setPixelSize(reticle, camera, RETICLE_PX);
           reticle.visible = true;
 
           // Update orbit trail behind satellite
@@ -265,6 +253,12 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
               const screenX = ((midVector.x + 1) * window.innerWidth) / 2;
               const screenY = ((-midVector.y + 1) * window.innerHeight) / 2;
 
+              // Sit beside an upright line, below a sideways one, so the badge never covers the satellite
+              const satScreen = reticle.position.clone().applyMatrix4(globePivot.matrixWorld).project(camera);
+              const lineDx = Math.abs(satScreen.x - midVector.x) * window.innerWidth;
+              const lineDy = Math.abs(satScreen.y - midVector.y) * window.innerHeight;
+              badgeRef.current.style.transform =
+                lineDx > lineDy ? 'translate(-50%, 28px)' : 'translate(28px, -50%)';
               badgeRef.current.style.left = `${screenX}px`;
               badgeRef.current.style.top = `${screenY}px`;
               badgeRef.current.style.display = 'flex';
@@ -292,9 +286,6 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
         if (badgeRef.current) badgeRef.current.style.display = 'none';
       }
 
-      // Update camera transition and tracking
-      cameraController.update(isDragging, activePosWorld);
-
       if (onPositionsUpdateRef.current) {
         onPositionsUpdateRef.current(positionsMap);
       }
@@ -307,17 +298,16 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     // Cleanup
     return () => {
       cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('mousedown', onMouseDown);
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
-      container.removeEventListener('wheel', onWheel);
       window.removeEventListener('resize', onResize);
       markersManager.dispose();
       orbitTrailManager.dispose();
       altitudeLineManager.dispose();
-      reticle.geometry.dispose();
-      (reticle.material as THREE.Material).dispose();
-      countryBorders.geometry.dispose();
+      scene.traverse((object) => {
+        if (object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.Points) {
+          object.geometry.dispose();
+          (object.material as THREE.Material).dispose();
+        }
+      });
       renderer.dispose();
       if (container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
@@ -330,10 +320,10 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
       ref={containerRef}
       className="fixed inset-0 w-full h-full overflow-hidden bg-charcoal cursor-grab active:cursor-grabbing select-none"
     >
-      {/* Floating 3D Mission-Control Altitude & Earth Radii Badge */}
+      {/* Altitude & Earth radii badge, positioned by the render loop */}
       <div
         ref={badgeRef}
-        className="fixed pointer-events-none z-30 transform -translate-x-1/2 -translate-y-1/2 bg-panel border border-hairline px-2 py-1 items-center space-x-1.5 shadow-xl select-none"
+        className="fixed pointer-events-none z-30 bg-panel border border-hairline px-2 py-1 items-center space-x-1.5 whitespace-nowrap select-none"
         style={{
           display: 'none',
           borderRadius: 0

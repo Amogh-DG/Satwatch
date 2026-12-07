@@ -69,13 +69,12 @@ export const TelemetryCard: React.FC<TelemetryCardProps> = ({
 
   return (
     <div
-      className="fixed bottom-8 right-8 z-40 w-80 sm:w-88 bg-panel border border-hairline p-5 select-none shadow-2xl"
+      className="fixed bottom-6 right-6 z-40 w-[336px] bg-panel border border-hairline p-5 select-none"
       style={{ borderRadius: 0 }}
-      onClick={(e) => e.stopPropagation()} // Prevent click from bubbling to globe canvas
     >
       {/* Header: Satellite Name + Saved Button + Close Control */}
       <div className="flex items-center justify-between pb-3 border-b border-hairline">
-        <h2 className="font-bold text-lg text-offwhite tracking-wide font-sans">
+        <h2 className="font-bold text-base text-offwhite font-sans">
           {satellite.name}
         </h2>
 
@@ -83,21 +82,22 @@ export const TelemetryCard: React.FC<TelemetryCardProps> = ({
           <button
             type="button"
             onClick={() => onToggleBookmark(satellite.id)}
-            className={`px-3 py-1 text-xs font-sans tracking-wide border transition-colors cursor-pointer ${
+            aria-pressed={isSaved}
+            className={`h-8 px-3 text-xs font-mono border cursor-pointer ${
               isSaved
                 ? 'border-amber text-amber bg-panel'
                 : 'border-hairline text-muted hover:border-amber hover:text-offwhite bg-panel'
             }`}
             style={{ borderRadius: 0 }}
           >
-            Saved
+            {isSaved ? 'Saved' : 'Save'}
           </button>
 
           {onClose && (
             <button
               type="button"
               onClick={onClose}
-              className="w-7 h-7 flex items-center justify-center text-muted hover:text-offwhite border border-hairline hover:border-muted transition-colors cursor-pointer"
+              className="w-8 h-8 flex items-center justify-center text-muted hover:text-offwhite border border-hairline hover:border-muted cursor-pointer"
               style={{ borderRadius: 0 }}
               title="Close and deselect"
               aria-label="Close"
@@ -109,53 +109,53 @@ export const TelemetryCard: React.FC<TelemetryCardProps> = ({
       </div>
 
       {/* Telemetry Rows */}
-      <div className="pt-2 divide-y divide-hairline/30 text-xs">
+      <div className="divide-y divide-hairline/50 text-[13px]">
         {/* Status */}
-        <div className="flex justify-between items-center py-2">
+        <div className="flex justify-between items-center h-[29px]">
           <span className="font-sans text-muted">Status</span>
-          <span className="font-mono text-offwhite font-medium">{statusDisplay}</span>
+          <span className="font-mono text-offwhite font-semibold">{statusDisplay}</span>
         </div>
 
         {/* Altitude */}
-        <div className="flex justify-between items-center py-2">
+        <div className="flex justify-between items-center h-[29px]">
           <span className="font-sans text-muted">Altitude</span>
-          <span className="font-mono text-offwhite font-medium">{altitudeDisplay}</span>
+          <span className="font-mono text-offwhite font-semibold">{altitudeDisplay}</span>
         </div>
 
         {/* Distance in Earth Radii */}
-        <div className="flex justify-between items-center py-2">
+        <div className="flex justify-between items-center h-[29px]">
           <span className="font-sans text-muted">Earth Radii</span>
-          <span className="font-mono text-amber font-medium">{earthRadiiDisplay}</span>
+          <span className="font-mono text-amber font-semibold">{earthRadiiDisplay}</span>
         </div>
 
         {/* Speed */}
-        <div className="flex justify-between items-center py-2">
+        <div className="flex justify-between items-center h-[29px]">
           <span className="font-sans text-muted">Speed</span>
-          <span className="font-mono text-offwhite font-medium">{speedDisplay}</span>
+          <span className="font-mono text-offwhite font-semibold">{speedDisplay}</span>
         </div>
 
         {/* Orbit */}
-        <div className="flex justify-between items-center py-2">
+        <div className="flex justify-between items-center h-[29px]">
           <span className="font-sans text-muted">Orbit</span>
-          <span className="font-mono text-offwhite font-medium">{orbitDisplay}</span>
+          <span className="font-mono text-offwhite font-semibold">{orbitDisplay}</span>
         </div>
 
         {/* Position */}
-        <div className="flex justify-between items-center py-2">
+        <div className="flex justify-between items-center h-[29px]">
           <span className="font-sans text-muted">Position</span>
-          <span className="font-mono text-offwhite font-medium">{positionDisplay}</span>
+          <span className="font-mono text-offwhite font-semibold">{positionDisplay}</span>
         </div>
 
         {/* Launched */}
-        <div className="flex justify-between items-center py-2">
+        <div className="flex justify-between items-center h-[29px]">
           <span className="font-sans text-muted">Launched</span>
-          <span className="font-mono text-offwhite font-medium">{launchedDisplay}</span>
+          <span className="font-mono text-offwhite font-semibold">{launchedDisplay}</span>
         </div>
 
         {/* Designator */}
-        <div className="flex justify-between items-center py-2">
+        <div className="flex justify-between items-center h-[29px]">
           <span className="font-sans text-muted">Designator</span>
-          <span className="font-mono text-offwhite font-medium">{designatorDisplay}</span>
+          <span className="font-mono text-offwhite font-semibold">{designatorDisplay}</span>
         </div>
       </div>
     </div>

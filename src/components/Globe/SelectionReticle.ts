@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 
+// On-screen size in pixels, from design/Satellite-selected.png
+export const RETICLE_PX = 34;
+
 export function createSelectionReticle(): THREE.LineSegments {
-  // A square wireframe reticle (size 1.1 x 1.1 units) centered at (0, 0, 0)
-  // Perfectly frames the 0.38 x 0.38 square satellite marker
-  const halfSize = 0.55;
+  // A 1x1 unit square centered at (0, 0, 0), scaled every frame to RETICLE_PX on screen
+  const halfSize = 0.5;
   const points: THREE.Vector3[] = [
     // Top border
     new THREE.Vector3(-halfSize, halfSize, 0),

@@ -31,7 +31,7 @@ export const SatelliteRow: React.FC<SatelliteRowProps> = ({
   return (
     <div
       onClick={() => onSelect(satellite.id)}
-      className={`group flex items-center justify-between py-2 px-2 border-b border-hairline/30 transition-colors cursor-pointer select-none ${
+      className={`group flex items-center justify-between h-[41px] border-b border-hairline/50 cursor-pointer select-none ${
         isSelected ? 'bg-charcoal border-amber/50' : 'hover:bg-charcoal/40'
       }`}
     >
@@ -46,13 +46,13 @@ export const SatelliteRow: React.FC<SatelliteRowProps> = ({
           title={`Status: ${status}`}
         />
 
-        <span className="font-semibold text-offwhite text-sm tracking-wide truncate">
+        <span className="font-medium text-offwhite text-sm truncate">
           {satellite.name}
         </span>
       </div>
 
       {/* Right: Altitude + Bookmark Star */}
-      <div className="flex items-center space-x-3 shrink-0">
+      <div className="flex items-center space-x-5 shrink-0">
         <span className="font-mono text-xs text-muted">
           {altitudeDisplay}
         </span>
@@ -63,7 +63,8 @@ export const SatelliteRow: React.FC<SatelliteRowProps> = ({
             e.stopPropagation();
             onToggleBookmark(satellite.id);
           }}
-          className="p-1 text-muted hover:text-amber transition-colors cursor-pointer"
+          className="p-1 mr-2 text-muted hover:text-amber cursor-pointer"
+          aria-pressed={isSaved}
           aria-label={isSaved ? `Remove bookmark for ${satellite.name}` : `Bookmark ${satellite.name}`}
         >
           <Star

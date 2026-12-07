@@ -4,29 +4,40 @@ import { Satellite, PropagatedPosition } from '../types/satellite';
 export const EARTH_RADIUS_UNITS = 10.0;
 export const REAL_EARTH_RADIUS_KM = 6371.0;
 
-// Cache satrec objects to avoid reparsing 60 times a second
-const satrecCache = new Map<string, satellite.SatRec | null>();
+const UNAVAILABLE: PropagatedPosition = {
+  latitude: null,
+  longitude: null,
+  altitudeKm: null,
+  velocityKmS: null,
+  orbitType: '—',
+  worldPosition: null
+};
+
+// Cache the parsed satrec of each satellite's current TLE to avoid reparsing 60 times a second
+const satrecCache = new Map<string, { tle: string; satrec: satellite.SatRec | null }>();
 
 export function getSatRec(sat: Satellite): satellite.SatRec | null {
-  const cacheKey = `${sat.id}_${sat.tleLine1}_${sat.tleLine2}`;
-  if (satrecCache.has(cacheKey)) {
-    return satrecCache.get(cacheKey) || null;
-  }
+  const tle = `${sat.tleLine1}\n${sat.tleLine2}`;
+  const cached = satrecCache.get(sat.id);
+  if (cached && cached.tle === tle) return cached.satrec;
 
-  if (!sat.tleLine1 || !sat.tleLine2) {
-    satrecCache.set(cacheKey, null);
-    return null;
+  let satrec: satellite.SatRec | null = null;
+  if (sat.tleLine1 && sat.tleLine2) {
+    try {
+      satrec = satellite.twoline2satrec(sat.tleLine1.trim(), sat.tleLine2.trim());
+    } catch (err) {
+      console.warn(`Failed to parse TLE for ${sat.name}:`, err);
+    }
   }
+  satrecCache.set(sat.id, { tle, satrec });
+  return satrec;
+}
 
-  try {
-    const satrec = satellite.twoline2satrec(sat.tleLine1.trim(), sat.tleLine2.trim());
-    satrecCache.set(cacheKey, satrec);
-    return satrec;
-  } catch (err) {
-    console.warn(`Failed to parse TLE for ${sat.name}:`, err);
-    satrecCache.set(cacheKey, null);
-    return null;
-  }
+/** Orbital period from the TLE mean motion, or null if there is no usable TLE. */
+export function getOrbitalPeriodMinutes(sat: Satellite): number | null {
+  const satrec = getSatRec(sat);
+  const period = satrec ? (2 * Math.PI) / satrec.no : NaN;
+  return isFinite(period) ? period : null;
 }
 
 export function latLonAltToWorld(
@@ -34,9 +45,7 @@ export function latLonAltToWorld(
   lonDeg: number,
   altKm: number
 ): { x: number; y: number; z: number } {
-  // Scale altitude relative to Earth radius units
-  // For visual clarity on Earth (like in design/Default-globe.png):
-  // We clamp scale so LEO sits just above surface and GEO orbits gracefully
+  // True scale: altitude is proportional to Earth's radius
   const r = EARTH_RADIUS_UNITS * (1 + altKm / REAL_EARTH_RADIUS_KM);
 
   const phi = (latDeg * Math.PI) / 180;
@@ -50,11 +59,17 @@ export function latLonAltToWorld(
   return { x, y, z };
 }
 
-export function determineOrbitType(altKm: number | null): string {
-  if (altKm === null || isNaN(altKm)) return '—';
-  if (altKm < 2000) return 'LEO';
-  if (altKm >= 2000 && altKm < 35000) return 'MEO';
-  if (altKm >= 35000 && altKm <= 36500) return 'GEO';
+/**
+ * Classifies the orbit by its shape and period. The current altitude is not enough:
+ * an eccentric orbit such as Meridian's passes through the MEO and GEO altitude bands.
+ */
+export function determineOrbitType(satrec: satellite.SatRec): string {
+  const periodMinutes = (2 * Math.PI) / satrec.no;
+  if (!isFinite(periodMinutes)) return '—';
+  if (satrec.ecco > 0.25) return 'HEO';
+  if (periodMinutes < 128) return 'LEO'; // circular orbit below ~2000 km
+  if (periodMinutes < 1400) return 'MEO';
+  if (periodMinutes <= 1480) return 'GEO'; // ~one sidereal day
   return 'HEO';
 }
 
@@ -62,28 +77,14 @@ export function propagateSatellite(sat: Satellite, date: Date = new Date()): Pro
   const satrec = getSatRec(sat);
 
   if (!satrec) {
-    return {
-      latitude: null,
-      longitude: null,
-      altitudeKm: null,
-      velocityKmS: null,
-      orbitType: '—',
-      worldPosition: { x: 0, y: 0, z: 0 }
-    };
+    return UNAVAILABLE;
   }
 
   try {
     const positionAndVelocity = satellite.propagate(satrec, date);
 
     if (!positionAndVelocity || !positionAndVelocity.position || typeof positionAndVelocity.position === 'boolean') {
-      return {
-        latitude: null,
-        longitude: null,
-        altitudeKm: null,
-        velocityKmS: null,
-        orbitType: '—',
-        worldPosition: { x: 0, y: 0, z: 0 }
-      };
+      return UNAVAILABLE;
     }
 
     const posEci = positionAndVelocity.position as satellite.EciVec3<number>;
@@ -95,6 +96,9 @@ export function propagateSatellite(sat: Satellite, date: Date = new Date()): Pro
     const latDeg = satellite.degreesLat(geodetic.latitude);
     const lonDeg = satellite.degreesLong(geodetic.longitude);
     const altKm = geodetic.height;
+    if (!isFinite(latDeg) || !isFinite(lonDeg) || !isFinite(altKm)) {
+      return UNAVAILABLE;
+    }
 
     let velocityKmS: number | null = null;
     if (velEci && typeof velEci.x === 'number') {
@@ -108,19 +112,12 @@ export function propagateSatellite(sat: Satellite, date: Date = new Date()): Pro
       longitude: lonDeg,
       altitudeKm: altKm,
       velocityKmS,
-      orbitType: determineOrbitType(altKm),
+      orbitType: determineOrbitType(satrec),
       worldPosition: worldPos
     };
   } catch (err) {
     console.warn(`Propagation error for ${sat.name}:`, err);
-    return {
-      latitude: null,
-      longitude: null,
-      altitudeKm: null,
-      velocityKmS: null,
-      orbitType: '—',
-      worldPosition: { x: 0, y: 0, z: 0 }
-    };
+    return UNAVAILABLE;
   }
 }
 
@@ -151,7 +148,9 @@ export function generateTrailingOrbit(
         const lat = satellite.degreesLat(geodetic.latitude);
         const lon = satellite.degreesLong(geodetic.longitude);
         const alt = geodetic.height;
-        points.push(latLonAltToWorld(lat, lon, alt));
+        if (isFinite(lat) && isFinite(lon) && isFinite(alt)) {
+          points.push(latLonAltToWorld(lat, lon, alt));
+        }
       }
     } catch {
       // Ignore individual point computation errors

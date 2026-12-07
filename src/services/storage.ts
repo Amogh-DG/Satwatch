@@ -1,11 +1,19 @@
-import { Satellite } from '../types/satellite';
-
 const STORAGE_KEY_BOOKMARKS = 'satellite_tracker_saved_ids';
 const STORAGE_KEY_TELEMETRY = 'satellite_tracker_telemetry_cache';
 
+/** Only data that really came from CelesTrak is stored here, each part with its own fetch time. */
+export interface CachedRecord {
+  tle?: { line1: string; line2: string; fetchedAt: number };
+  satcat?: {
+    opsStatusCode: string;
+    intlDesignator: string | null;
+    launchYear: number | null;
+    fetchedAt: number;
+  };
+}
+
 export interface CachedTelemetry {
-  satellites: Satellite[];
-  lastUpdated: number;
+  records: Record<string, CachedRecord>; // keyed by satellite id
 }
 
 export function loadSavedSatelliteIds(): Set<string> {
@@ -30,29 +38,27 @@ export function saveSavedSatelliteIds(ids: Set<string>): void {
   }
 }
 
-export function loadCachedSatellites(): CachedTelemetry | null {
+// Keeps fetched data usable for this session when localStorage is blocked or full
+let memoryCache: CachedTelemetry = { records: {} };
+
+export function loadCachedTelemetry(): CachedTelemetry {
   try {
     const raw = localStorage.getItem(STORAGE_KEY_TELEMETRY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (parsed && Array.isArray(parsed.satellites) && typeof parsed.lastUpdated === 'number') {
-      return parsed;
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (parsed && typeof parsed.records === 'object' && parsed.records !== null) {
+      return { records: parsed.records };
     }
   } catch (err) {
     console.warn('Failed to read telemetry cache from localStorage:', err);
   }
-  return null;
+  return memoryCache;
 }
 
-export function saveCachedSatellites(satellites: Satellite[]): void {
+export function saveCachedTelemetry(cache: CachedTelemetry): void {
+  memoryCache = cache;
   try {
-    const payload: CachedTelemetry = {
-      satellites,
-      lastUpdated: Date.now()
-    };
-    localStorage.setItem(STORAGE_KEY_TELEMETRY, JSON.stringify(payload));
+    localStorage.setItem(STORAGE_KEY_TELEMETRY, JSON.stringify(cache));
   } catch (err) {
     console.warn('Failed to write telemetry cache to localStorage:', err);
   }
 }
-

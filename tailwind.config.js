@@ -9,6 +9,7 @@ export default {
       colors: {
         charcoal: '#15171A',
         panel: '#181B1D',
+        inset: '#101214',
         amber: {
           DEFAULT: '#E8A33D',
           hover: '#D4922F',
@@ -20,9 +21,6 @@ export default {
       fontFamily: {
         mono: ['"IBM Plex Mono"', 'monospace'],
         sans: ['"Schibsted Grotesk"', 'sans-serif'],
-      },
-      borderWidth: {
-        hairline: '1px',
       },
       borderRadius: {
         none: '0px',

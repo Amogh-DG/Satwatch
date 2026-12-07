@@ -64,7 +64,7 @@ Represents a spaceborne tracked asset.
 | `id` | string | Yes | Unique canonical slug (e.g., `iss`, `insat-3d`, `cartosat-2a`, `resurs-p-4`) | Lowercase kebab-case |
 | `name` | string | Yes | Display name (e.g. `ISS`, `INSAT-3D`, `Cartosat-2A`, `Resurs-P 4`) | Non-empty string |
 | `noradId` | string | Yes | NORAD catalog number (e.g. `25544`, `32783`, `59371`) | Digits only |
-| `intlDesignator` | string | Yes | International COSPAR ID (e.g. `1998-067A`, `2024-060A`) | Standard COSPAR format or `—` |
+| `intlDesignator` | string | Yes | International COSPAR ID (e.g. `1998-067A`, `2024-061A`) | Standard COSPAR format or `—` |
 | `country` | string | Yes | Operating nation (`India`, `Russia`, `International`) | Valid enum string |
 | `category` | string | Yes | Functional type (`Weather`, `Navigation`, `Communication`, `Earth Observation`, `Space Station`) | Valid enum string |
 | `launchYear` | number \| null | No | Calendar year of orbital launch (e.g. `1998`, `2024`) | Valid 4-digit year or `null` (renders `—`) |

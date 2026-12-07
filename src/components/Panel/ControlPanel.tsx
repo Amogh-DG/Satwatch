@@ -29,8 +29,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 }) => {
   return (
     <aside
-      className={`fixed top-0 left-0 bottom-0 z-40 w-84 sm:w-92 bg-panel border-r border-hairline flex flex-col p-6 space-y-4 transition-transform duration-200 ease-out select-none ${
-        isOpen ? 'translate-x-0' : '-translate-x-full'
+      className={`fixed top-0 left-0 bottom-0 z-40 w-[360px] max-w-full bg-panel border-r border-hairline flex flex-col p-6 space-y-5 transition-[transform,visibility] duration-200 select-none ${
+        isOpen ? 'translate-x-0 visible' : '-translate-x-full invisible' // invisible keeps Tab out of the closed panel
       }`}
       style={{
         transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)'
@@ -38,22 +38,19 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
     >
       {/* Top Row: Close Button Spacer + Search Bar */}
       <div className="flex items-start space-x-3">
-        {/* Placeholder spacer matching width and height of MenuButton (36px = w-9) */}
-        <div className="w-9 h-9 shrink-0" aria-hidden="true" />
+        {/* Placeholder spacer matching width and height of MenuButton (44px = w-11) */}
+        <div className="w-11 h-11 shrink-0" aria-hidden="true" />
 
         <div className="flex-1">
           <SearchBar
             value={filters.searchQuery}
             onChange={(q) => onFilterChange({ searchQuery: q })}
-            onTeaserClick={() => {
-              alert('Phase 2 AI Recommendation Search will be implemented in a future release.');
-            }}
           />
         </div>
       </div>
 
       {/* Filter Buttons: Flush with left padding */}
-      <div className="pt-1">
+      <div>
         <FilterGroup
           filters={filters}
           onChange={onFilterChange}

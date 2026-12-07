@@ -57,14 +57,14 @@ export const SatelliteList: React.FC<SatelliteListProps> = ({
   const otherSatellites = filteredSatellites.filter((sat) => !savedSatelliteIds.has(sat.id));
 
   return (
-    <div className="flex-1 overflow-y-auto space-y-4 pr-1">
+    <div className="flex-1 min-h-0 overflow-y-auto space-y-5">
       {/* Saved Section */}
       {savedSatellites.length > 0 && (
-        <div className="space-y-1">
-          <div className="text-xs font-sans text-muted tracking-wide px-2 py-1">
+        <div>
+          <div className="text-[13px] font-sans font-medium text-muted">
             Saved
           </div>
-          <div className="space-y-0.5">
+          <div>
             {savedSatellites.map((sat) => (
               <SatelliteRow
                 key={sat.id}
@@ -80,18 +80,14 @@ export const SatelliteList: React.FC<SatelliteListProps> = ({
         </div>
       )}
 
-      {/* Divider if both exist */}
-      {savedSatellites.length > 0 && otherSatellites.length > 0 && (
-        <div className="border-t border-hairline/40 my-2" />
-      )}
-
-      {/* All Satellites Section */}
-      <div className="space-y-1">
-        <div className="text-xs font-sans text-muted tracking-wide px-2 py-1">
+      {/* All Satellites Section: omitted when every match is already under Saved */}
+      {(otherSatellites.length > 0 || savedSatellites.length === 0) && (
+      <div>
+        <div className="text-[13px] font-sans font-medium text-muted">
           All satellites
         </div>
         {otherSatellites.length > 0 ? (
-          <div className="space-y-0.5">
+          <div>
             {otherSatellites.map((sat) => (
               <SatelliteRow
                 key={sat.id}
@@ -104,12 +100,13 @@ export const SatelliteList: React.FC<SatelliteListProps> = ({
               />
             ))}
           </div>
-        ) : savedSatellites.length === 0 ? (
+        ) : (
           <div className="py-8 text-center font-mono text-xs text-muted">
             — No matching satellites —
           </div>
-        ) : null}
+        )}
       </div>
+      )}
     </div>
   );
 };

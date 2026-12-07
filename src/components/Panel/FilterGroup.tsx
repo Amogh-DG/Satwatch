@@ -27,7 +27,7 @@ export const FilterGroup: React.FC<FilterGroupProps> = ({ filters, onChange }) =
               key={cat}
               type="button"
               onClick={() => onChange({ category: cat })}
-              className={`px-3 py-1.5 text-xs font-mono tracking-tight border transition-colors cursor-pointer ${
+              className={`h-8 px-3 text-xs font-mono font-semibold border cursor-pointer ${
                 isSelected
                   ? 'border-amber text-amber bg-panel'
                   : 'border-hairline text-offwhite hover:border-muted bg-panel'
@@ -45,7 +45,7 @@ export const FilterGroup: React.FC<FilterGroupProps> = ({ filters, onChange }) =
         <button
           type="button"
           onClick={() => onChange({ activeOnly: !filters.activeOnly })}
-          className={`px-3 py-1.5 text-xs font-mono tracking-tight border transition-colors cursor-pointer ${
+          className={`h-8 px-3 text-xs font-mono font-semibold border cursor-pointer ${
             filters.activeOnly
               ? 'border-amber text-amber bg-panel'
               : 'border-hairline text-offwhite hover:border-muted bg-panel'
@@ -58,7 +58,7 @@ export const FilterGroup: React.FC<FilterGroupProps> = ({ filters, onChange }) =
         <button
           type="button"
           onClick={cycleCountry}
-          className={`px-3 py-1.5 text-xs font-mono tracking-tight border transition-colors cursor-pointer ${
+          className={`h-8 px-3 text-xs font-mono font-semibold border cursor-pointer ${
             filters.country !== 'All'
               ? 'border-amber text-amber bg-panel'
               : 'border-hairline text-offwhite hover:border-muted bg-panel'

@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 import { Satellite, PropagatedPosition } from '../../types/satellite';
+import { setPixelSize } from './screenScale';
+
+// On-screen sizes in pixels, from design/Satellite-selected.png
+const MARKER_PX = 6;
+const SELECTED_MARKER_PX = 10;
+const HIT_AREA_PX = 24;
 
 export interface MarkerMesh extends THREE.Mesh {
   userData: {
@@ -22,16 +28,16 @@ export class SatelliteMarkersManager {
     this.group = new THREE.Group();
     this.group.name = 'SatelliteMarkers';
 
-    // 0.38 x 0.38 square marker in world space
-    this.squareGeometry = new THREE.PlaneGeometry(0.38, 0.38);
+    // Unit squares, scaled every frame to a constant size on screen
+    this.squareGeometry = new THREE.PlaneGeometry(1, 1);
     this.material = new THREE.MeshBasicMaterial({
       color: 0xE8A33D, // Amber accent
       side: THREE.DoubleSide,
       depthTest: true
     });
 
-    // Invisible hit proxy: 1.4 x 1.4 units for forgiving raycast clicks
-    this.hitGeometry = new THREE.PlaneGeometry(1.4, 1.4);
+    // Invisible, larger hit proxy for forgiving raycast clicks
+    this.hitGeometry = new THREE.PlaneGeometry(1, 1);
     this.hitMaterial = new THREE.MeshBasicMaterial({
       visible: false,
       side: THREE.DoubleSide
@@ -83,7 +89,8 @@ export class SatelliteMarkersManager {
 
   public updatePositions(
     positions: Map<string, PropagatedPosition>,
-    camera: THREE.Camera
+    camera: THREE.PerspectiveCamera,
+    selectedId: string | null
   ): void {
     // Calculate inverse quaternion of globePivot so markers always billboard directly facing camera
     const invParentQuat = this.group.parent
@@ -98,11 +105,13 @@ export class SatelliteMarkersManager {
       if (pos && pos.worldPosition) {
         marker.position.set(pos.worldPosition.x, pos.worldPosition.y, pos.worldPosition.z);
         marker.quaternion.copy(billboardQuat);
+        setPixelSize(marker, camera, id === selectedId ? SELECTED_MARKER_PX : MARKER_PX);
         marker.visible = true;
 
         if (hitProxy) {
           hitProxy.position.copy(marker.position);
           hitProxy.quaternion.copy(billboardQuat);
+          setPixelSize(hitProxy, camera, HIT_AREA_PX);
         }
       } else {
         marker.visible = false;

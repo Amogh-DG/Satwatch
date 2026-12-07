@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useTrackerStore, trackerStore } from './store/useTrackerStore';
-import { fetchLiveSatellites } from './services/celestrak';
+import { getTelemetrySnapshot, refreshTelemetry } from './services/celestrak';
 import { GlobeCanvas } from './components/Globe/GlobeCanvas';
 import { MenuButton } from './components/Common/MenuButton';
 import { ControlPanel } from './components/Panel/ControlPanel';
@@ -20,34 +20,24 @@ export const App: React.FC = () => {
     setFilters
   } = useTrackerStore();
 
-  const [isLoading, setIsLoading] = useState(true);
-
   useEffect(() => {
-    let isMounted = true;
-
-    async function initData() {
-      try {
-        const result = await fetchLiveSatellites();
-        if (isMounted) {
-          trackerStore.setSatellites(result.satellites, result.lastUpdated, result.isLive);
-          setIsLoading(false);
-        }
-      } catch (err) {
-        console.error('Initialization error:', err);
-        if (isMounted) setIsLoading(false);
-      }
-    }
-
-    initData();
-
-    // Periodic live TLE refresh every 15 minutes
-    const intervalId = setInterval(initData, 15 * 60 * 1000);
-
-    return () => {
-      isMounted = false;
-      clearInterval(intervalId);
+    const publishSnapshot = () => {
+      const { satellites, lastUpdated, isLive } = getTelemetrySnapshot();
+      trackerStore.setSatellites(satellites, lastUpdated, isLive);
     };
+
+    // Show cached/bundled orbits at once, then swap in live data as it arrives
+    publishSnapshot();
+    refreshTelemetry(publishSnapshot);
+
+    // Only requests data that is out of date or failed last time
+    const intervalId = setInterval(() => refreshTelemetry(publishSnapshot), 15 * 60 * 1000);
+    return () => clearInterval(intervalId);
   }, []);
+
+  // Clicking the selected satellite again (on the globe or in the list) deselects it
+  const handleSatelliteClick = (id: string) =>
+    setSelectedSatelliteId(id === selectedSatelliteId ? null : id);
 
   const selectedSatellite = satellites.find((s) => s.id === selectedSatelliteId) || null;
 
@@ -57,7 +47,8 @@ export const App: React.FC = () => {
       <GlobeCanvas
         satellites={satellites}
         selectedSatelliteId={selectedSatelliteId}
-        onSelectSatellite={setSelectedSatelliteId}
+        onSatelliteClick={handleSatelliteClick}
+        onEmptyClick={() => setSelectedSatelliteId(null)}
         onPositionsUpdate={(posMap) => trackerStore.setPositions(posMap)}
       />
 
@@ -75,7 +66,7 @@ export const App: React.FC = () => {
         selectedSatelliteId={selectedSatelliteId}
         savedSatelliteIds={savedSatelliteIds}
         filters={filters}
-        onSelectSatellite={setSelectedSatelliteId}
+        onSelectSatellite={handleSatelliteClick}
         onToggleBookmark={toggleBookmark}
         onFilterChange={setFilters}
       />
@@ -89,14 +80,6 @@ export const App: React.FC = () => {
           onToggleBookmark={toggleBookmark}
           onClose={() => setSelectedSatelliteId(null)}
         />
-      )}
-
-      {/* Subtle Initial Loading Indicator */}
-      {isLoading && (
-        <div className="fixed bottom-6 left-6 z-50 pointer-events-none text-muted font-mono text-xs flex items-center space-x-2">
-          <span className="inline-block w-2 h-2 bg-amber animate-pulse"></span>
-          <span>INITIALIZING ORBITAL EPHEMERIDES...</span>
-        </div>
       )}
     </div>
   );
