@@ -6,7 +6,7 @@ import { createWireframeEarth } from './WireframeEarth';
 import { createCountryBorders } from './CountryBorders';
 import { createStarfield } from './Starfield';
 import { SatelliteMarkersManager } from './SatelliteMarkers';
-import { createSelectionReticle, RETICLE_PX } from './SelectionReticle';
+import { createSelectionIcon, SELECTION_ICON_PX } from './SelectionReticle';
 import { OrbitTrailManager } from './OrbitTrail';
 import { AltitudeLineManager } from './AltitudeLine';
 import { CameraController } from './CameraController';
@@ -72,7 +72,7 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     const starfield = createStarfield();
     scene.add(starfield);
 
-    // Rotating globe container (contains wireframe Earth + country borders + satellite markers + reticle + orbit trail + altitude line)
+    // Rotating globe container (contains wireframe Earth + country borders + satellite markers + selection icon + orbit trail + altitude line)
     const globePivot = new THREE.Group();
     globePivot.name = 'GlobePivot';
     scene.add(globePivot);
@@ -86,9 +86,9 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     const markersManager = new SatelliteMarkersManager();
     globePivot.add(markersManager.group);
 
-    // Selection reticle, orbit trail, and relative altitude line
-    const reticle = createSelectionReticle();
-    globePivot.add(reticle);
+    // Selection icon, orbit trail, and relative altitude line
+    const selectionIcon = createSelectionIcon();
+    globePivot.add(selectionIcon);
 
     const orbitTrailManager = new OrbitTrailManager();
     globePivot.add(orbitTrailManager.line);
@@ -222,18 +222,18 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
         const selectedPos = positionsMap.get(activeSatId);
 
         if (selectedSat && selectedPos && selectedPos.worldPosition) {
-          // Position reticle directly over satellite marker
-          reticle.position.set(
+          // Place the icon at the satellite
+          selectionIcon.position.set(
             selectedPos.worldPosition.x,
             selectedPos.worldPosition.y,
             selectedPos.worldPosition.z
           );
 
-          // Billboard reticle: face camera flat-on
+          // Billboard the icon: face camera flat-on
           const invGlobeQuat = globePivot.quaternion.clone().invert();
-          reticle.quaternion.copy(invGlobeQuat.multiply(camera.quaternion));
-          setPixelSize(reticle, camera, RETICLE_PX);
-          reticle.visible = true;
+          selectionIcon.quaternion.copy(invGlobeQuat.multiply(camera.quaternion));
+          setPixelSize(selectionIcon, camera, SELECTION_ICON_PX);
+          selectionIcon.visible = true;
 
           // Update orbit trail behind satellite
           orbitTrailManager.updateTrail(selectedSat, now, selectedPos.worldPosition);
@@ -254,7 +254,7 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
               const screenY = ((-midVector.y + 1) * window.innerHeight) / 2;
 
               // Sit beside an upright line, below a sideways one, so the badge never covers the satellite
-              const satScreen = reticle.position.clone().applyMatrix4(globePivot.matrixWorld).project(camera);
+              const satScreen = selectionIcon.position.clone().applyMatrix4(globePivot.matrixWorld).project(camera);
               const lineDx = Math.abs(satScreen.x - midVector.x) * window.innerWidth;
               const lineDy = Math.abs(satScreen.y - midVector.y) * window.innerHeight;
               badgeRef.current.style.transform =
@@ -274,13 +274,13 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
             }
           }
         } else {
-          reticle.visible = false;
+          selectionIcon.visible = false;
           orbitTrailManager.hide();
           altitudeLineManager.hide();
           if (badgeRef.current) badgeRef.current.style.display = 'none';
         }
       } else {
-        reticle.visible = false;
+        selectionIcon.visible = false;
         orbitTrailManager.hide();
         altitudeLineManager.hide();
         if (badgeRef.current) badgeRef.current.style.display = 'none';

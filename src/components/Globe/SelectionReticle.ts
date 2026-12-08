@@ -1,40 +1,44 @@
 import * as THREE from 'three';
 
-// On-screen size in pixels, from design/Satellite-selected.png
-export const RETICLE_PX = 34;
+// On-screen length of the icon in pixels
+export const SELECTION_ICON_PX = 42;
 
-export function createSelectionReticle(): THREE.LineSegments {
-  // A 1x1 unit square centered at (0, 0, 0), scaled every frame to RETICLE_PX on screen
-  const halfSize = 0.5;
-  const points: THREE.Vector3[] = [
-    // Top border
-    new THREE.Vector3(-halfSize, halfSize, 0),
-    new THREE.Vector3(halfSize, halfSize, 0),
-    // Right border
-    new THREE.Vector3(halfSize, halfSize, 0),
-    new THREE.Vector3(halfSize, -halfSize, 0),
-    // Bottom border
-    new THREE.Vector3(halfSize, -halfSize, 0),
-    new THREE.Vector3(-halfSize, -halfSize, 0),
-    // Left border
-    new THREE.Vector3(-halfSize, -halfSize, 0),
-    new THREE.Vector3(-halfSize, halfSize, 0),
-  ];
+// Flat satellite silhouette as [left, bottom, right, top] rectangles, 1 unit long
+const RECTANGLES = [
+  [-0.1, -0.13, 0.1, 0.13], // body
+  [-0.2, -0.025, 0.2, 0.025], // struts
+  [-0.5, -0.12, -0.18, 0.12], // solar panels
+  [0.18, -0.12, 0.5, 0.12],
+  [-0.025, -0.23, 0.025, -0.13], // antenna
+  [-0.1, -0.28, 0.1, -0.23]
+];
 
-  const geometry = new THREE.BufferGeometry().setFromPoints(points);
-
-  const material = new THREE.LineBasicMaterial({
-    color: 0xE8A33D, // Amber accent
-    depthTest: false,
-    transparent: true,
-    opacity: 0.95
+function createSilhouette(color: number, grow: number, renderOrder: number): THREE.Mesh {
+  const positions = RECTANGLES.flatMap(([left, bottom, right, top]) => {
+    const l = left - grow;
+    const b = bottom - grow;
+    const r = right + grow;
+    const t = top + grow;
+    return [l, b, 0, r, b, 0, r, t, 0, l, b, 0, r, t, 0, l, t, 0];
   });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.rotateZ(Math.PI / 4);
 
-  const reticle = new THREE.LineSegments(geometry, material);
-  reticle.name = 'SelectionReticle';
-  reticle.visible = false;
-  reticle.renderOrder = 999; // Always render on top of the satellite dot
-  reticle.frustumCulled = false;
+  // "transparent" puts it in the same render pass as the trail and altitude line, so it can cover them
+  const material = new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.renderOrder = renderOrder;
+  mesh.frustumCulled = false;
+  return mesh;
+}
 
-  return reticle;
+/** Amber satellite icon that replaces the selected satellite's square marker. */
+export function createSelectionIcon(): THREE.Group {
+  const icon = new THREE.Group();
+  icon.name = 'SelectionIcon';
+  icon.add(createSilhouette(0x15171A, 0.05, 999)); // charcoal outline, separates it from lines behind
+  icon.add(createSilhouette(0xE8A33D, 0, 1000));
+  icon.visible = false;
+  return icon;
 }

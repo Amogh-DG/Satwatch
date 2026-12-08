@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { Satellite, PropagatedPosition } from '../../types/satellite';
 import { setPixelSize } from './screenScale';
 
-// On-screen sizes in pixels, from design/Satellite-selected.png
+// On-screen sizes in pixels
 const MARKER_PX = 6;
-const SELECTED_MARKER_PX = 10;
 const HIT_AREA_PX = 24;
+const SELECTED_HIT_AREA_PX = 40;
 
 export interface MarkerMesh extends THREE.Mesh {
   userData: {
@@ -105,13 +105,13 @@ export class SatelliteMarkersManager {
       if (pos && pos.worldPosition) {
         marker.position.set(pos.worldPosition.x, pos.worldPosition.y, pos.worldPosition.z);
         marker.quaternion.copy(billboardQuat);
-        setPixelSize(marker, camera, id === selectedId ? SELECTED_MARKER_PX : MARKER_PX);
-        marker.visible = true;
+        setPixelSize(marker, camera, MARKER_PX);
+        marker.visible = id !== selectedId; // the selected one is drawn as a satellite icon instead
 
         if (hitProxy) {
           hitProxy.position.copy(marker.position);
           hitProxy.quaternion.copy(billboardQuat);
-          setPixelSize(hitProxy, camera, HIT_AREA_PX);
+          setPixelSize(hitProxy, camera, id === selectedId ? SELECTED_HIT_AREA_PX : HIT_AREA_PX);
         }
       } else {
         marker.visible = false;
