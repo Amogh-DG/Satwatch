@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { Satellite, PropagatedPosition } from '../../types/satellite';
 import { setPixelSize } from './screenScale';
+import { createSatelliteGeometry } from './SelectionReticle';
 
 // On-screen sizes in pixels
-const MARKER_PX = 6;
-const HIT_AREA_PX = 24;
+const MARKER_PX = 28;
+const HIT_AREA_PX = 30;
 const SELECTED_HIT_AREA_PX = 40;
 
 export interface MarkerMesh extends THREE.Mesh {
@@ -19,7 +20,7 @@ export class SatelliteMarkersManager {
   public group: THREE.Group;
   private markerMap: Map<string, MarkerMesh> = new Map();
   private hitProxyMap: Map<string, THREE.Mesh> = new Map();
-  private squareGeometry: THREE.PlaneGeometry;
+  private iconGeometry: THREE.BufferGeometry;
   private hitGeometry: THREE.PlaneGeometry;
   private material: THREE.MeshBasicMaterial;
   private hitMaterial: THREE.MeshBasicMaterial;
@@ -28,8 +29,8 @@ export class SatelliteMarkersManager {
     this.group = new THREE.Group();
     this.group.name = 'SatelliteMarkers';
 
-    // Unit squares, scaled every frame to a constant size on screen
-    this.squareGeometry = new THREE.PlaneGeometry(1, 1);
+    // Satellite icon, scaled every frame to a constant size on screen
+    this.iconGeometry = createSatelliteGeometry();
     this.material = new THREE.MeshBasicMaterial({
       color: 0xE8A33D, // Amber accent
       side: THREE.DoubleSide,
@@ -65,7 +66,7 @@ export class SatelliteMarkersManager {
     // Add new markers & hit proxies
     satellites.forEach(sat => {
       if (!this.markerMap.has(sat.id)) {
-        const mesh = new THREE.Mesh(this.squareGeometry, this.material);
+        const mesh = new THREE.Mesh(this.iconGeometry, this.material);
         mesh.userData = {
           satelliteId: sat.id,
           satelliteName: sat.name
@@ -106,7 +107,7 @@ export class SatelliteMarkersManager {
         marker.position.set(pos.worldPosition.x, pos.worldPosition.y, pos.worldPosition.z);
         marker.quaternion.copy(billboardQuat);
         setPixelSize(marker, camera, MARKER_PX);
-        marker.visible = id !== selectedId; // the selected one is drawn as a satellite icon instead
+        marker.visible = id !== selectedId; // the selected one has its own larger icon
 
         if (hitProxy) {
           hitProxy.position.copy(marker.position);
@@ -127,7 +128,7 @@ export class SatelliteMarkersManager {
   }
 
   public dispose(): void {
-    this.squareGeometry.dispose();
+    this.iconGeometry.dispose();
     this.hitGeometry.dispose();
     this.material.dispose();
     this.hitMaterial.dispose();

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// On-screen length of the icon in pixels
+// On-screen length of the selected satellite's icon in pixels
 export const SELECTION_ICON_PX = 42;
 
 // Flat satellite silhouette as [left, bottom, right, top] rectangles, 1 unit long
@@ -13,7 +13,8 @@ const RECTANGLES = [
   [-0.1, -0.28, 0.1, -0.23]
 ];
 
-function createSilhouette(color: number, grow: number, renderOrder: number): THREE.Mesh {
+/** The satellite shape shared by all markers. "grow" widens every part, for an outline. */
+export function createSatelliteGeometry(grow = 0): THREE.BufferGeometry {
   const positions = RECTANGLES.flatMap(([left, bottom, right, top]) => {
     const l = left - grow;
     const b = bottom - grow;
@@ -24,16 +25,19 @@ function createSilhouette(color: number, grow: number, renderOrder: number): THR
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.rotateZ(Math.PI / 4);
+  return geometry;
+}
 
+function createSilhouette(color: number, grow: number, renderOrder: number): THREE.Mesh {
   // "transparent" puts it in the same render pass as the trail and altitude line, so it can cover them
   const material = new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true });
-  const mesh = new THREE.Mesh(geometry, material);
+  const mesh = new THREE.Mesh(createSatelliteGeometry(grow), material);
   mesh.renderOrder = renderOrder;
   mesh.frustumCulled = false;
   return mesh;
 }
 
-/** Amber satellite icon that replaces the selected satellite's square marker. */
+/** Larger, outlined icon that replaces the selected satellite's normal marker. */
 export function createSelectionIcon(): THREE.Group {
   const icon = new THREE.Group();
   icon.name = 'SelectionIcon';
